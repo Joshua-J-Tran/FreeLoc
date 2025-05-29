@@ -3,7 +3,6 @@ import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:free_loc/core/di/injection.dart';
 import 'package:free_loc/features/database/bloc/database_bloc.dart';
-import 'package:free_loc/features/location/bloc/location_bloc.dart';
 import 'package:free_loc/features/presentation/me/widgets/location_grid.dart';
 import 'package:free_loc/features/presentation/shared/widgets/app_bar.dart';
 import 'package:free_loc/features/presentation/shared/widgets/bottom_app_bar.dart';
@@ -52,34 +51,27 @@ class _MeScreenState extends State<MeScreen> {
     }
   }
 
-  void _navigateTo(String route) {
-    Navigator.pushNamed(context, route);
-  }
-
   @override
   Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider(create: (context) => getIt<LocationBloc>()),
-        BlocProvider(
-          create: (context) =>
-              getIt<DatabaseBloc>()..add(LoadLocations(owner: 1)),
-        ),
-      ],
+    return BlocProvider.value(
+      value: getIt<DatabaseBloc>()..add(const LoadLocations(owner: 0)),
       child: Scaffold(
-        appBar: const MainAppBar(title: "Me"),
+        appBar: const MainAppBar(title: 'Me'),
         body: Column(
           children: [
-// Location Info
-            BlocBuilder<LocationBloc, LocationState>(
+            // Location Info
+            BlocBuilder<DatabaseBloc, DatabaseState>(
               builder: (context, state) {
                 String lastUpdated = 'Never';
                 String position = 'Unknown';
-                if (state is LocationLoaded) {
-                  lastUpdated = timeago.format(state.position.timestamp);
+                String status = 'Temp';
+                if (state is DatabaseLoaded && state.locations.isNotEmpty) {
+                  final latestLocation = state.locations.last;
+                  lastUpdated = timeago.format(latestLocation.timestamp);
                   position =
-                      'Lat ${state.position.latitude.toStringAsFixed(4)}, Lon ${state.position.longitude.toStringAsFixed(4)}';
-                } else if (state is LocationError) {
+                      'Lat ${latestLocation.latitude.toStringAsFixed(4)}, Lon ${latestLocation.longitude.toStringAsFixed(4)}';
+                  status = 'Status: ${latestLocation.status}';
+                } else if (state is DatabaseError) {
                   position = 'Error: ${state.message}';
                 }
                 return Padding(
@@ -91,33 +83,18 @@ class _MeScreenState extends State<MeScreen> {
                           style: const TextStyle(fontSize: 16)),
                       Text('At Position: $position',
                           style: const TextStyle(fontSize: 16)),
-                      const Text('Status: Temp',
-                          style: TextStyle(fontSize: 16)),
+                      Text(status, style: const TextStyle(fontSize: 16)),
                     ],
                   ),
                 );
               },
             ),
-// Location Grid
-            Expanded(
-              child: BlocBuilder<DatabaseBloc, DatabaseState>(
-                builder: (context, state) {
-                  if (state is DatabaseLoading) {
-                    return const Center(child: CircularProgressIndicator());
-                  } else if (state is DatabaseLoaded) {
-                    return LocationGrid();
-                  } else if (state is DatabaseError) {
-                    return Center(child: Text('Error: ${state.message}'));
-                  }
-                  return const Center(child: Text('No locations'));
-                },
-              ),
-            ),
+            // Location Grid
+            const Expanded(child: LocationGrid()),
           ],
         ),
-        bottomNavigationBar: MainBottomAppBar(
-          onCenterButtonPressed: _toggleService,
-        ),
+        bottomNavigationBar:
+            MainBottomAppBar(onCenterButtonPressed: _toggleService),
         floatingActionButton: FloatingActionButton(
           onPressed: _toggleService,
           backgroundColor: Colors.transparent,
