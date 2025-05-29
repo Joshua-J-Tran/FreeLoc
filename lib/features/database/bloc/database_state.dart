@@ -7,9 +7,13 @@ abstract class DatabaseState extends Equatable {
   List<Object?> get props => [];
 }
 
-class DatabaseInitial extends DatabaseState {}
+class DatabaseInitial extends DatabaseState {
+  const DatabaseInitial();
+}
 
-class DatabaseLoading extends DatabaseState {}
+class DatabaseLoading extends DatabaseState {
+  const DatabaseLoading();
+}
 
 class DatabaseLoaded extends DatabaseState {
   final List<LocationModel> locations;

@@ -27,7 +27,7 @@ class LocationScreen extends StatelessWidget {
                   return const Center(child: CircularProgressIndicator());
                 } else if (state is LocationLoaded) {
                   return Padding(
-                    padding: const EdgeInsets.all(16.0),
+                    padding: const EdgeInsets.all(16),
                     child: Column(
                       children: [
                         Text(

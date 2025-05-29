@@ -1,30 +1,37 @@
-import 'package:free_loc/core/error/exceptions.dart';
 import 'package:free_loc/features/database/data/models/location_model.dart';
-import 'package:sqflite/sqflite.dart' as sqflite;
+import 'package:path/path.dart';
+import 'package:sqflite/sqflite.dart';
 
 abstract class DatabaseDataSource {
-  Future<void> saveLocation(LocationModel location);
+  Future<List<LocationModel>> getLocations({int? owner});
 
-  Future<List<LocationModel>> getLocations();
+  Future<void> insertLocation(LocationModel location);
+
+  Future<void> deleteLocationsByOwner(int owner);
+
+  Future<void> close();
 }
 
 class SqfliteDataSource implements DatabaseDataSource {
-  final sqflite.Database database;
+  final Database _database;
 
-  SqfliteDataSource(this.database);
+  SqfliteDataSource(this._database);
 
-  static Future<sqflite.Database> initialize() async {
-    final path = await sqflite.getDatabasesPath();
-    return await sqflite.openDatabase(
-      '$path/locations.db',
+  static Future<Database> init() async {
+    final dbPath = await getDatabasesPath();
+    final path = join(dbPath, 'locations.db');
+    return openDatabase(
+      path,
       version: 1,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE locations (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            latitude REAL,
-            longitude REAL,
-            timestamp TEXT
+            latitude REAL NOT NULL,
+            longitude REAL NOT NULL,
+            timestamp TEXT NOT NULL,
+            owner INTEGER NOT NULL,
+            status INTEGER NOT NULL
           )
         ''');
       },
@@ -32,25 +39,32 @@ class SqfliteDataSource implements DatabaseDataSource {
   }
 
   @override
-  Future<void> saveLocation(LocationModel location) async {
-    try {
-      await database.insert(
-        'locations',
-        location.toMap(),
-        conflictAlgorithm: sqflite.ConflictAlgorithm.replace,
-      );
-    } catch (e) {
-      throw DatabaseException('Failed to save location: $e');
-    }
+  Future<List<LocationModel>> getLocations({int? owner}) async {
+    final maps = await _database.query(
+      'locations',
+      where: owner != null ? 'owner = ?' : null,
+      whereArgs: owner != null ? [owner] : null,
+      orderBy: 'timestamp ASC',
+    );
+    return maps.map(LocationModel.fromMap).toList();
   }
 
   @override
-  Future<List<LocationModel>> getLocations() async {
-    try {
-      final List<Map<String, dynamic>> maps = await database.query('locations');
-      return List.generate(maps.length, (i) => LocationModel.fromMap(maps[i]));
-    } catch (e) {
-      throw DatabaseException('Failed to fetch locations: $e');
-    }
+  Future<void> insertLocation(LocationModel location) async {
+    await _database.insert('locations', location.toMap());
+  }
+
+  @override
+  Future<void> deleteLocationsByOwner(int owner) async {
+    await _database.delete(
+      'locations',
+      where: 'owner = ?',
+      whereArgs: [owner],
+    );
+  }
+
+  @override
+  Future<void> close() async {
+    await _database.close();
   }
 }

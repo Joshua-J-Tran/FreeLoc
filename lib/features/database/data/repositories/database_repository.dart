@@ -1,24 +1,33 @@
-import '../datasources/sqflite_datasource.dart';
-import '../models/location_model.dart';
+import 'package:free_loc/features/database/data/datasources/sqflite_datasource.dart';
+import 'package:free_loc/features/database/data/models/location_model.dart';
 
 abstract class DatabaseRepository {
-  Future<void> saveLocation(LocationModel location);
+  Future<List<LocationModel>> getLocations({int? owner});
 
-  Future<List<LocationModel>> getLocations();
+  Future<void> deleteLocationsByOwner(int owner);
+
+  Future<void> insertLocation(LocationModel location);
+
+  Future<void> close();
 }
 
 class DatabaseRepositoryImpl implements DatabaseRepository {
-  final DatabaseDataSource dataSource;
+  final DatabaseDataSource _dataSource;
 
-  DatabaseRepositoryImpl(this.dataSource);
-
-  @override
-  Future<void> saveLocation(LocationModel location) async {
-    await dataSource.saveLocation(location);
-  }
+  DatabaseRepositoryImpl(this._dataSource);
 
   @override
-  Future<List<LocationModel>> getLocations() async {
-    return await dataSource.getLocations();
-  }
+  Future<List<LocationModel>> getLocations({int? owner}) =>
+      _dataSource.getLocations(owner: owner);
+
+  @override
+  Future<void> insertLocation(LocationModel location) =>
+      _dataSource.insertLocation(location);
+
+  @override
+  Future<void> deleteLocationsByOwner(int owner) =>
+      _dataSource.deleteLocationsByOwner(owner);
+
+  @override
+  Future<void> close() => _dataSource.close();
 }

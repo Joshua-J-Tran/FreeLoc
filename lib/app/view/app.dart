@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:free_loc/features/location/presentation/screens/location_screen.dart';
-import 'package:free_loc/l10n/arb/app_localizations.dart';
+import 'package:free_loc/features/presentation/main/screens/main_screen.dart';
+import 'package:free_loc/features/presentation/me/screens/me_screen.dart';
 
 class App extends StatelessWidget {
   const App({super.key});
@@ -8,15 +8,20 @@ class App extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      title: 'Free Loc',
       theme: ThemeData(
-        appBarTheme: AppBarTheme(
-          backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        ),
+        primarySwatch: Colors.blue,
         useMaterial3: true,
       ),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const LocationScreen(),
+      initialRoute: '/',
+      routes: {
+        '/': (context) => const MainScreen(),
+        // Placeholder routes for future screens
+        '/me': (context) => const MeScreen(),
+        '/history': (context) => const Placeholder(),
+        '/settings': (context) => const Placeholder(),
+        '/info': (context) => const Placeholder(),
+      },
     );
   }
 }
