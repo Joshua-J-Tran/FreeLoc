@@ -44,7 +44,7 @@ class SqfliteDataSource implements DatabaseDataSource {
       'locations',
       where: owner != null ? 'owner = ?' : null,
       whereArgs: owner != null ? [owner] : null,
-      orderBy: 'timestamp ASC',
+      orderBy: 'timestamp DES',
     );
     return maps.map(LocationModel.fromMap).toList();
   }
