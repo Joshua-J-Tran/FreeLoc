@@ -20,7 +20,7 @@ dependencies:
   flutter_background_service:
   equatable:
   flutter_local_notifications:
-  device_info_plus:
+  device_info_plus: 12.2.0
   shared_preferences:
   permission_handler:
   web_socket_channel:
